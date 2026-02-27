@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Student {
+  id                     String        @id @default(cuid())
+  userId                 String        @unique
+  user                   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dateOfBirth            String
+  telephone              String
+  schoolAddress          String?
+  district               String
+  gradeLevel             String
+  mediumOfKnowledge      MediumOfKnowledge
+  parentGuardianName     String?
+  parentGuardianTelephone String?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  subjects               SubjectMark[]
+  quizAttempts           QuizAttempt[]
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  firstName          String
+  lastName           String
+  email              String    @unique
+  passwordHash       String
+  roleId             BigInt
+  role               Role      @relation(fields: [roleId], references: [id])
+  emailVerifiedAt    DateTime? @db.Timestamp(0)
+  isActive           Boolean   @default(true)
+  lastPasswordChange DateTime? @db.Timestamp(0)
+  lastSignInAt       DateTime? @db.Timestamp(0)
+  deletedAt          DateTime? @db.Timestamp(0)
+  createdAt          DateTime  @default(now()) @db.Timestamp(0)
+  updatedAt          DateTime  @updatedAt @db.Timestamp(0)
+  student            Student?
+
+  @@index([roleId])
+}
+
+model SubjectMark {
+  id                 String   @id @default(cuid())
+  subjectName        String
+  lastTermAverageMark Int
+  studentId          String
+  student            Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([studentId])
+}
+
+enum MediumOfKnowledge {
+  English
+  Sinhala
+  Tamil
+}
+
+model Role {
+  id          BigInt   @id @default(autoincrement()) @db.BigInt
+  name        String   @unique
+  description String?
+  hidden      Boolean  @default(false)
+  createdAt   DateTime? @db.Timestamp(0)
+  updatedAt   DateTime? @db.Timestamp(0)
+  users       User[]
+
+  @@map("roles")
+}
+
+model Quiz {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  
+  gradeLevel  String
+  subject     String
+  medium      MediumOfKnowledge
+  stream      String?
+
+  duration    Int      @default(60)
+  xp          Int      @default(100)
+  
+  isPublished Boolean  @default(false)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  questions   Question[]
+  attempts    QuizAttempt[]
+
+  @@map("quizzes")
+}
+
+model Question {
+  id          String   @id @default(cuid())
+  text        String
+  explanation String?
+  difficulty  Difficulty @default(MEDIUM)
+  
+  quizId      String
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  
+  options     Option[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("questions")
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  text       String
+  isCorrect  Boolean  @default(false)
+  
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@map("options")
+}
+
+model QuizAttempt {
+  id             String   @id @default(cuid())
+  quizId         String
+  quiz           Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  
+  score          Int?
+  startedAt      DateTime @default(now())
+  completedAt    DateTime?
+  
+  answers        Json?    // Store answers as JSON { questionId: optionId }
+
+  @@map("quiz_attempts")
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
